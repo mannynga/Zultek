@@ -32,6 +32,8 @@ from pymongo.errors import PyMongoError
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from smartpass import nuevo_pase   # SmartPass 360: pase digital con QR
+
 MAX_POR_PRODUCTO = 10
 MAX_PRODUCTOS = 40
 MAX_EXISTENCIAS = 9999
@@ -684,6 +686,11 @@ def registrar_extras(app, base_datos):
                         {"_id": ObjectId(item["id"])},
                         {"$inc": {"existencias": int(item["cantidad"])}},
                         session=ms)
+        if pedido:  # SmartPass: un pase ACTIVO de un pedido cancelado pasa a CANCELADO
+            pedidos.update_one(
+                {"_id": pedido_id, "pase.estado": "ACTIVO"},
+                {"$set": {"pase.estado": "CANCELADO",
+                          "pase.cancelado_en": ahora_utc()}}, session=ms)
         return bool(pedido)
 
     # ------------------------- Carrito (lee las reservas de Atlas) -------------------------
@@ -909,6 +916,7 @@ def registrar_extras(app, base_datos):
                 "metodo": datos["metodo"],
                 "stock_descontado": True,
                 "creado": ahora,
+                "pase": nuevo_pase(ahora),   # SmartPass: folio, token y estado ACTIVO
             }, session=ms).inserted_id
         return en_transaccion(operacion)
 
@@ -944,8 +952,9 @@ def registrar_extras(app, base_datos):
                     return redirect(url_for("ver_carrito"))
                 session.pop("reserva_id", None)
                 flash("Pedido #" + str(pedido_id)[-6:].upper()
-                      + " registrado. Gracias por tu compra.", "success")
-                return redirect(url_for("mis_pedidos"))
+                      + " registrado. Gracias por tu compra. Este es tu pase.",
+                      "success")
+                return redirect(url_for("pase_de_pedido", id=pedido_id))
         return render_template("pedido.html", filas=filas,
                                total_cent=total_cent, d=datos, error=error,
                                vence_en=vence,

@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block pestana %}Pase {{ v.folio }} · Zultek{% endblock %}
+{% block titulo %}Tu pase digital{% endblock %}
+{% block subtitulo %}Preséntalo para que validen tu pedido.{% endblock %}
+{% block contenido %}
+{% set enlace = enlace_pase(token) %}
+<section class="sp-pase" id="pase" aria-label="Pase digital"
+         data-api="{{ url_for('api_pase', token=token) }}"
+         data-enlace="{{ enlace }}" data-folio="{{ v.folio }}"
+         data-segundos="{{ v.segundos }}" data-estado="{{ v.estado }}">
+  <div class="sp-pase-cab">
+    <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Zultek" width="105" height="30">
+    <span>Pase de compra</span>
+  </div>
+
+  <div class="sp-pase-id">
+    <small>Folio</small>
+    <strong class="sp-folio" id="pase-folio">{{ v.folio }}</strong>
+    <span class="sp-estado" id="pase-estado" data-estado="{{ v.estado }}">{{ v.estado }}</span>
+  </div>
+  <p class="sp-motivo" id="pase-motivo">{{ v.motivo }}</p>
+  <p class="sp-cuenta" id="pase-cuenta" hidden></p>
+
+  <dl class="sp-datos">
+    {% if v.cliente %}<div><dt>Cliente</dt><dd>{{ v.cliente }}</dd></div>{% endif %}
+    <div><dt>Pedido</dt><dd>#{{ v.numero }}</dd></div>
+    <div><dt>Creado</dt><dd>{{ v.creado_txt }}</dd></div>
+    <div><dt>Vence</dt><dd>{{ v.vence_txt }}</dd></div>
+    <div id="pase-uso" {% if not v.utilizado_txt %}hidden{% endif %}><dt>Validado</dt><dd id="pase-uso-txt">{{ v.utilizado_txt }}</dd></div>
+  </dl>
+
+  <ul class="sp-lineas">
+    {% for i in v['items'] %}
+    <li><span>{{ i.cantidad }} × {{ i.nombre }}</span><span>{{ i.subtotal }}</span></li>
+    {% endfor %}
+  </ul>
+  <div class="sp-total"><strong>Total</strong><strong>{{ v.total_txt }}</strong></div>
+
+  <div class="sp-qr">
+    <img src="{{ url_for('qr_pase', token=token) }}" alt="Código QR del pase {{ v.folio }}" width="220" height="220">
+    <p>Muestra este código QR al personal. El QR solo lleva un enlace; la validación se hace en el servidor.</p>
+  </div>
+
+  <div class="sp-acciones">
+    <button type="button" class="btn btn-primary" id="btn-compartir">Compartir pase</button>
+    <a class="btn btn-outline-light" href="{{ url_for('qr_pase', token=token, descargar=1) }}">Descargar QR</a>
+    <button type="button" class="btn btn-outline-light" id="btn-actualizar">Actualizar estado</button>
+  </div>
+  <p class="sp-aviso" id="pase-aviso" role="status" aria-live="polite"></p>
+  <p class="small text-secondary mb-0">Pase público: no muestra teléfono ni dirección de entrega.</p>
+</section>
+<script src="{{ url_for('static', filename='pase.js') }}"></script>
+{% endblock %}

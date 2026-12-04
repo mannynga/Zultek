@@ -1,43 +1,47 @@
-# Zultek · Tienda de tecnología con reserva temporal y código QR
+# Zultek · Tienda de tecnología con SmartPass 360
 
-**Proyecto final de Aplicaciones Web · CBTIS 272 · 5.º semestre (cierre del segundo parcial)**
+**Proyecto final integrador de Aplicaciones Web · CBTIS 272 · 5.º semestre (tercer parcial)**
 
-- **Integrantes:** [Natanael Morales Gomez] · [America azul chan chuc] 
-- **Grupo:** [grupo]
-- **Aplicación publicada (Render):** https://TU-SERVICIO.onrender.com
-- **Repositorio:** https://github.com/mannynga/Zultek
+- **Integrantes:** Natanael Morales Gomez · America Azul Chan Chuc
+- **Grupo:** *(completar)*
+- **Aplicación publicada (Render):** *(pegar la URL pública)*
+- **Repositorio:** https://github.com/mannynga/Zultek · rama `tercer-parcial`
 
-## Problema que resuelve
-Zultek es un catálogo de electrónica con administrador, carrito y pedidos. Si dos clientes
-quieren la última unidad al mismo tiempo, alguien se queda sin producto después de armar su
-carrito. La **reserva temporal** aparta las unidades durante unos minutos para quien las
-agregó; si no confirma, se liberan solas. El **código QR** permite abrir desde un celular la
-ficha del producto o el comprobante de un pedido, siempre con la información actual.
+## Qué hace
+Zultek es una tienda de electrónica con cuentas, administrador, carrito con **reserva temporal** de existencias y pedidos.
+**SmartPass 360** convierte cada pedido en un **pase digital con código QR** que el personal valida al entregar:
 
-## Elemento reservado (modelo "Cantidad")
-Se reservan **unidades de un producto**. Cada producto tiene `existencias` y `reservadas`;
-la disponibilidad es `existencias − reservadas`.
+1. **Reserva real:** al confirmar el pedido, la API guarda en MongoDB el pedido con su pase (`folio_publico`, `token_qr`, `estado = ACTIVO`, fechas).
+2. **Pase digital:** pantalla con folio, estado en color, productos, cuenta regresiva y QR. Se puede compartir, descargar y se actualiza sola.
+3. **Validación:** el administrador escanea el QR (o escribe el folio). La API **acepta una vez**, rechaza el segundo intento y explica el motivo (utilizado, vencido, cancelado, inexistente).
+4. **Aplicación moderna:** funciona en celular, se instala (PWA), tiene página sin conexión y un tablero con estadísticas.
 
-| Concepto | Cómo funciona en Zultek |
-|---|---|
-| Reservar | Botón **Agregar al carrito**: aparta unidades solo si siguen libres (operación atómica en MongoDB Atlas dentro de una transacción). |
-| Duración | **5 minutos** (variable opcional `RESERVA_MINUTOS`). El contador se ve en el carrito y en el pedido. |
-| Bloqueo | Un segundo usuario ve “Apartado” / “Sin disponibilidad temporal”; no puede exceder las existencias. |
-| Vencimiento | La fecha `vence_en` se guarda en Atlas (colección `reservas`). Al vencer, la siguiente consulta libera las unidades; cerrar la pestaña no bloquea el producto. |
-| Cancelación | Quitar un producto o **Vaciar** el carrito devuelve las unidades. |
-| Confirmación | **Confirmar pedido** descuenta existencias, crea el pedido y cierra la reserva. |
+> El QR **no decide nada**: solo lleva un enlace con un token al azar. La API consulta MongoDB y decide.
+> El QR no contiene nombre, teléfono, dirección ni claves.
 
-## Función del código QR
-El QR **no guarda datos**: codifica la dirección de una página real de la tienda.
+## Estados del pase
+`ACTIVO → UTILIZADO` (primer escaneo válido; nunca regresa) · `ACTIVO → VENCIDO` · `ACTIVO → CANCELADO`.
+Un pase tiene un solo estado a la vez y conserva `creado_en`, `vence_en`, `utilizado_en` y `validado_por`.
 
-| QR | Dirección que abre | Qué muestra |
+## Rutas nuevas
+| Ruta | Función | Acceso |
 |---|---|---|
-| Ficha del producto | `https://…onrender.com/producto/<id>` | Nombre, precio, estado (Disponible / Apartado / Agotado) y unidades libres. |
-| Comprobante del pedido | `https://…onrender.com/comprobante/<id>` | Folio, fecha, estado, productos y total. **Sin** nombre, teléfono ni dirección. |
+| `/pedido/<id>/pase` | Abre el pase del pedido | Dueño del pedido |
+| `/pase/<token>` · `/api/pase/<token>` · `/qr/pase/<token>.png` | Pase, estado en vivo e imagen del QR | Quien tiene el token |
+| `/admin/escaner` · `POST /api/validar` | Escáner y validación atómica | Administrador |
+| `/admin/tablero` · `/api/estadisticas` | Tablero con datos de MongoDB | Administrador |
+| `/manifest.webmanifest` · `/sw.js` · `/sin-conexion` | PWA | Todos |
 
-Como la página consulta Atlas cada vez, el mismo QR muestra el estado nuevo sin generar otro.
+## Cómo probar (3 minutos)
+1. Entra con una cuenta de cliente, agrega un producto, **Confirmar pedido** → aparece el pase con QR.
+2. En otro dispositivo entra como **administrador** → **Escáner** → apunta al QR. Verde = aceptado.
+3. Escanea otra vez: rojo con la hora del primer acceso.
+4. **Tablero:** los números coinciden con la colección `pedidos` de Atlas.
+5. En el celular: menú del navegador → **Instalar app / Agregar a pantalla de inicio**. Modo avión → pantalla “Sin conexión”.
 
-## Instrucciones de ejecución (Windows / PowerShell)
+Pruebas completas: [`docs/PRUEBAS.md`](docs/PRUEBAS.md) (T01–T12) · Ficha: [`docs/FICHA_PROYECTO.md`](docs/FICHA_PROYECTO.md) · Guion: [`docs/GUION_DEMO.md`](docs/GUION_DEMO.md)
+
+## Ejecutar en local (Windows / PowerShell)
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
@@ -45,98 +49,28 @@ pip install -r requirements.txt
 $env:MONGO_URI = "mongodb+srv://USUARIO:CONTRASENA@CLUSTER.mongodb.net/"
 python app.py
 ```
-Abrir http://127.0.0.1:5000. (En modo local el QR apunta a localhost; el QR válido es el de Render.)
-# Zultek · Tienda de tecnología
+Abre http://127.0.0.1:5000. En local el QR apunta a localhost; el QR válido es el de Render (o define `APP_BASE_URL`).
 
-**CBTIS 272 · Aplicaciones Web · 5.º semestre · Proyecto final (2.º parcial)**
-
-## Integrantes
-- Natanael — *(completar apellidos y participación)*
-- América Azul Chan — *(completar apellidos y participación)*
-
-## Problema que resuelve
-Zultek es un catálogo de electrónica con carrito y pedidos. Con la mejora del
-segundo parcial, un cliente puede **apartar unidades** de un producto durante
-unos minutos mientras decide, sin que otra persona se las quite, y puede abrir
-su comprobante desde el celular con un **código QR**.
-
-## Elemento reservado
-**Unidades (cantidad) de un producto.** Cada producto tiene el campo
-`existencias` (unidades libres). Apartar descuenta unidades de forma atómica en
-MongoDB; cancelar o vencer las devuelve.
-
-## Duración de la reserva
-**5 minutos** (variable opcional `RESERVA_MINUTOS`, valores de 3 a 5).
-La fecha de vencimiento (`expira_en`) se guarda en MongoDB Atlas; el contador
-de la pantalla solo la muestra. El servidor libera las reservas vencidas antes
-de reservar o mostrar un producto, aunque el usuario cierre la pestaña.
-
-## Función del QR
-El QR contiene la dirección pública del **comprobante de la reserva**
-(`https://…onrender.com/reserva/FOLIO`). Al escanearlo se ve el estado actual
-(apartada, confirmada, cancelada o vencida) sin crear un QR nuevo. La ficha de
-cada producto también tiene un QR (`/producto/ID`). La página pública no muestra
-datos personales ni credenciales.
-
-## Cómo funciona
-1. El cliente elige producto y cantidad y pulsa **Apartar**.
-2. El servidor descuenta las unidades solo si todavía alcanzan (operación atómica) y guarda la reserva con `expira_en`.
-3. La pantalla muestra el contador y los botones **Confirmar** / **Cancelar**.
-4. Confirmar → estado `confirmada`. Cancelar o vencer → las unidades regresan.
-5. El QR abre `/reserva/FOLIO` con la información actual.
-
-Estados: `temporal` → `confirmada` | `cancelada` | `vencida`.
-Colecciones: `productos` (con `existencias`), `reservas`, `usuarios`, `pedidos`, `imagenes`.
-
-## Ejecutar en local
-```bash
-python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-export MONGO_URI="mongodb+srv://USUARIO:CLAVE@CLUSTER.mongodb.net/"   # Windows: set MONGO_URI=...
-python app.py                    # http://127.0.0.1:5000
-```
-Prueba automática de la reserva (con la app encendida): `python probar_reservas.py`
-
-## Variables de entorno
+## Variables de entorno (ver `.env.example`; el `.env` NO se sube)
 | Variable | Uso |
 |---|---|
-| `MONGO_URI` | Cadena completa de MongoDB Atlas (obligatoria en Render). |
-| `SECRET_KEY` | Clave privada de sesión (obligatoria en Render). |
-| `ADMIN_CODIGO` | Código para crear administradores en `/admin/registro`. |
-| `RESERVA_MINUTOS` | Opcional. Minutos de la reserva (por defecto 5). |
-| `APP_BASE_URL` | Opcional. Solo si el QR sale con localhost. |
-
-Ver `.env.example`. El archivo `.env` está en `.gitignore`.
+| `MONGO_URI` | Cadena de MongoDB Atlas (**obligatoria**, nunca en el código) |
+| `SECRET_KEY` | Clave privada de sesión (**obligatoria** en Render) |
+| `ADMIN_CODIGO` | Código para crear administradores en `/admin/registro` |
+| `PASE_MINUTOS` | Opcional. Vigencia del pase en minutos (por defecto 1440 = 24 h). Pon `1` solo para probar VENCIDO |
+| `RESERVA_MINUTOS` | Opcional. Duración de la reserva del carrito (por defecto 5) |
+| `APP_BASE_URL` | Opcional. Solo si el QR sale con localhost |
 
 ## Publicación en Render
-Build: `pip install -r requirements.txt` · Start: `gunicorn app:app` · Python: ver `.python-version`.
+Build: `pip install -r requirements.txt` · Start: `gunicorn app:app` · MongoDB Atlas debe permitir la conexión desde Render (Network Access).
 
 ## Estructura
 ```
-app.py            CRUD original y API (/api/productos)
-extras.py         cuentas, admin, reserva temporal, pedidos, QR y comprobante
-templates/        páginas HTML (Jinja)
-static/           CSS, JS, imágenes y Bootstrap (solo los archivos usados)
-pruebas/          probar_api.py (prueba de la API)
-docs/PRUEBAS.md   las 10 pruebas obligatorias y la prueba cruzada
-docs/capturas/    evidencias (ver LEEME.md)
+app.py          CRUD original y API /api/productos
+extras.py       cuentas, admin, carrito con reserva temporal, pedidos (crean el pase)
+smartpass.py    pase digital, QR, validacion atomica, tablero y PWA
+templates/      pase.html, escaner.html, tablero.html, sin_conexion.html y el resto
+static/         smartpass.css, pase.js, escaner.js, tablero.js, pwa.js, sw.js, iconos
+docs/           PRUEBAS.md, FICHA_PROYECTO.md, GUION_DEMO.md, capturas/
 ```
-Colecciones en Atlas (`catalogo_electronica`): `productos`, `reservas`, `pedidos`, `usuarios`, `imagenes`.
-
-## Capturas principales
-Las evidencias están en [`docs/capturas/`](docs/capturas/LEEME.md) y se explican en [`docs/PRUEBAS.md`](docs/PRUEBAS.md).
-| `MONGO_URI` | Cadena completa de MongoDB Atlas (**obligatoria**, nunca en el código). |
-| `SECRET_KEY` | Frase larga y privada para las sesiones (**obligatoria** en Render). |
-| `ADMIN_CODIGO` | Código para crear administradores. |
-| `APP_BASE_URL` | URL pública de Render. Solo si el QR muestra localhost. |
-| `RESERVA_MINUTOS` | Duración de la reserva, 3 a 5 (por defecto 5). |
-
-## Publicación en Render
-Build Command: `pip install -r requirements.txt` · Start Command: `gunicorn app:app`
-
-**Enlace de Render:** *(pegar aquí la URL final)*
-**Repositorio:** *(pegar aquí la URL de GitHub)*
-
-## Capturas principales
-*(agregar: producto con existencias, reserva con contador, segundo usuario rechazado, QR en el celular, colección `reservas` en Atlas)*
+Colecciones (`catalogo_electronica`): `productos`, `reservas`, `pedidos` (con `pase`), `usuarios`, `imagenes`.

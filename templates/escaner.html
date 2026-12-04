@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block pestana %}Escáner de pases · Zultek{% endblock %}
+{% block titulo %}Validar pases{% endblock %}
+{% block subtitulo %}Escanea el QR del cliente. Solo el personal autorizado ve esta pantalla.{% endblock %}
+{% block contenido %}
+<section class="sp-escaner" id="escaner" data-api="{{ url_for('api_validar') }}">
+  <div class="sp-lector-caja">
+    <div id="lector" class="sp-lector" aria-label="Cámara para escanear"></div>
+    <p class="sp-aviso" id="lector-estado" role="status" aria-live="polite">Iniciando cámara…</p>
+  </div>
+
+  <div id="resultado" class="sp-res" hidden role="alert" aria-live="assertive">
+    <strong id="res-titulo"></strong>
+    <div id="res-detalle"></div>
+    <button type="button" class="btn btn-light mt-3" id="btn-siguiente">Escanear otro pase</button>
+  </div>
+
+  <form id="form-manual" class="sp-manual" autocomplete="off">
+    <label for="codigo-manual" class="form-label">¿No funciona la cámara? Escribe el folio</label>
+    <div class="d-flex gap-2">
+      <input id="codigo-manual" class="form-control" placeholder="ZK-XXXXXXXX" maxlength="300" required>
+      <button type="submit" class="btn btn-primary">Validar</button>
+    </div>
+  </form>
+  <p class="small text-secondary">Verde: aceptado · Rojo: rechazado (con el motivo) · Amarillo: revisar conexión o permisos.</p>
+  <a class="btn btn-outline-light btn-sm" href="{{ url_for('admin_tablero') }}">Ver tablero</a>
+</section>
+<script src="{{ url_for('static', filename='escaner.js') }}"></script>
+{% endblock %}

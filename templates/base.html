@@ -11,6 +11,11 @@
         href="{{ url_for('static', filename='img/favicon-32.png') }}">
   <link rel="apple-touch-icon"
         href="{{ url_for('static', filename='img/apple-touch-icon.png') }}">
+  <link rel="manifest" href="{{ url_for('manifest') }}">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Zultek">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet"
@@ -19,6 +24,8 @@
     href="{{ url_for('static', filename='bootstrap/css/bootstrap.min.css') }}">
   <link rel="stylesheet"
     href="{{ url_for('static', filename='estilos.css') }}">
+  <link rel="stylesheet"
+    href="{{ url_for('static', filename='smartpass.css') }}">
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body class="{% block clase_cuerpo %}{% endblock %}">
@@ -76,6 +83,14 @@
           <li class="nav-item">
             <a class="nav-link {% if request.endpoint == 'admin_pedidos' %}active{% endif %}"
                href="{{ url_for('admin_pedidos') }}">Pedidos</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if request.endpoint == 'admin_escaner' %}active{% endif %}"
+               href="{{ url_for('admin_escaner') }}">Escáner</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if request.endpoint == 'admin_tablero' %}active{% endif %}"
+               href="{{ url_for('admin_tablero') }}">Tablero</a>
           </li>
           {% endif %}
           <li class="nav-item">
@@ -165,11 +180,15 @@
   {# Barra inferior para celulares: todas las secciones a un toque #}
   <nav class="tabbar d-lg-none" aria-label="Navegación principal">
     {% set ep = request.endpoint or '' %}
-    <a class="tab {% if ep == 'inicio' %}activo{% endif %}" href="{{ url_for('inicio') }}">{{ icono('inicio', 22) }}<span>Inicio</span></a>
     {% if es_admin %}
-    <a class="tab {% if ep.startswith('admin_') and ep != 'admin_pedidos' %}activo{% endif %}" href="{{ url_for('admin_panel') }}">{{ icono('panel', 22) }}<span>Panel</span></a>
+    <a class="tab {% if ep in ('admin_panel', 'admin_nuevo', 'admin_editar', 'inicio') %}activo{% endif %}" href="{{ url_for('admin_panel') }}">{{ icono('panel', 22) }}<span>Panel</span></a>
     <a class="tab {% if ep == 'admin_pedidos' %}activo{% endif %}" href="{{ url_for('admin_pedidos') }}">{{ icono('camion', 22) }}<span>Pedidos</span></a>
-    <a class="tab {% if ep in ('ver_carrito', 'confirmar_pedido') %}activo{% endif %}" href="{{ url_for('ver_carrito') }}">{{ icono('carrito', 22) }}<span>Carrito</span>{% if carrito_total %}<b class="tab-badge">{{ carrito_total }}</b>{% endif %}</a>
+    <a class="tab {% if ep == 'admin_escaner' %}activo{% endif %}" href="{{ url_for('admin_escaner') }}">{{ icono('buscar', 22) }}<span>Escáner</span></a>
+    <a class="tab {% if ep == 'admin_tablero' %}activo{% endif %}" href="{{ url_for('admin_tablero') }}">{{ icono('rayo', 22) }}<span>Tablero</span></a>
+    {% else %}
+    <a class="tab {% if ep == 'inicio' %}activo{% endif %}" href="{{ url_for('inicio') }}">{{ icono('inicio', 22) }}<span>Inicio</span></a>
+    {% endif %}
+    {% if es_admin %}
     {% elif usuario %}
     <a class="tab {% if ep == 'mis_pedidos' %}activo{% endif %}" href="{{ url_for('mis_pedidos') }}">{{ icono('camion', 22) }}<span>Pedidos</span></a>
     <a class="tab {% if ep in ('ver_carrito', 'confirmar_pedido') %}activo{% endif %}" href="{{ url_for('ver_carrito') }}">{{ icono('carrito', 22) }}<span>Carrito</span>{% if carrito_total %}<b class="tab-badge">{{ carrito_total }}</b>{% endif %}</a>
@@ -196,5 +215,8 @@
 
   <script src="{{ url_for('static', filename='bootstrap/js/bootstrap.bundle.min.js') }}"></script>
   <script src="{{ url_for('static', filename='tienda.js') }}"></script>
+
+  <button type="button" id="btn-instalar" class="btn btn-primary sp-instalar" hidden>Instalar app</button>
+  <script src="{{ url_for('static', filename='pwa.js') }}"></script>
 </body>
 </html>

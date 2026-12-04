@@ -1,24 +1,37 @@
-# Pruebas obligatorias (ventana normal = usuario A, incógnito = usuario B)
+# Pruebas SmartPass 360 (T01 a T12) · Zultek
 
-**Preparación (en la URL de Render):**
-1. Crea dos cuentas de cliente: A y B (`/cuenta/nueva`). Entra con A en la ventana normal y con B en incógnito.
-2. Entra como administrador → `/admin` → edita un producto y pon **Existencias = 1** (última unidad). Anota su nombre: ____________.
-3. Guarda las capturas en `docs/capturas/` con el nombre indicado.
+**Dónde probar:** en la URL de Render (no en localhost). Ventana normal = cliente, otra ventana o celular = administrador.
+**Antes:** crea 1 cuenta de cliente y 1 de administrador. En `/admin` deja un producto con existencias (≥ 5).
+**Para T07:** en Render > Environment pon `PASE_MINUTOS=1`, crea el pedido, espera 1 minuto y escanea. **Al terminar, bórrala** (vuelve a 24 h).
+**Capturas:** guarda en `docs/capturas/` con el nombre indicado. **Nunca** captures `MONGO_URI` ni la pestaña Environment con valores visibles.
 
-| N.º | Prueba | Cómo hacerla | Resultado esperado | Captura | ¿Pasó? |
+| ID | Prueba | Cómo hacerla | Resultado esperado | Captura | ¿Pasó? |
 |---|---|---|---|---|---|
-| 1 | A reserva un recurso disponible | A abre el producto → **Agregar al carrito** | Aparece el contador y en Atlas `reservas` hay un documento y `productos.reservadas = 1` | `01-reserva-A.png` + `01-atlas-reservas.png` | |
-| 2 | B intenta reservar el mismo recurso | B abre el mismo producto | B ve “Apartado / Sin disponibilidad temporal”; el botón está desactivado | `02-bloqueo-B.png` | |
-| 3 | A cancela | A pulsa **Quitar** o **Vaciar** | `reservadas` vuelve a 0; B ya puede reservar | `03-cancelar-A.png` + `03-B-disponible.png` | |
-| 4 | A reserva y deja terminar el tiempo | A reserva y espera 5 min (o usa `RESERVA_MINUTOS=1` en Render **solo para probar** y vuélvelo a 5) | Al recargar, el carrito está vacío y la unidad queda libre | `04-antes.png` y `04-despues.png` | |
-| 5 | A confirma antes del vencimiento | A reserva → **Continuar con el pedido** → confirma | Se crea el pedido, baja `existencias`, la reserva desaparece y el contador deja de contar | `05-confirmar-A.png` | |
-| 6 | Se recarga o reabre la aplicación | Recarga (F5) y abre en otra pestaña | El carrito y el estado se conservan porque están en Atlas | `06-atlas.png` | |
-| 7 | Se escanea el QR desde el celular | En el producto, escanea el QR de la ficha con el celular | Abre la ficha correcta en la URL de **Render** (no localhost) | `07-qr-celular.jpg` | |
-| 8 | Se cambia el estado y se escanea el mismo QR | Con A reserva todas las unidades y vuelve a escanear el **mismo** QR (o cambia el estado del pedido desde `/admin/pedidos` y escanea el QR del comprobante) | La ficha muestra “Apartado” / el comprobante muestra el estado nuevo | `08-qr-estado-nuevo.jpg` | |
-| 9 | Identificador inexistente | Abre `/producto/000000000000000000000000` y `/comprobante/abc` | Mensaje claro, la app no se detiene | `09-id-inexistente.png` | |
-| 10 | Se revisa en otro equipo | Abre la URL de Render en otra computadora o celular | Funciona sin archivos personales ni localhost | `10-otro-equipo.png` | |
+| T01 | Reserva correcta | Cliente agrega al carrito y confirma el pedido | Se abre el pase con folio `ZK-…`, estado ACTIVO y QR. En Atlas (`pedidos`) el documento tiene `pase.folio_publico`, `pase.token_qr`, `pase.estado = ACTIVO`, `creado_en`, `vence_en` | `T01-pase.png` + `T01-atlas.png` | |
+| T02 | Datos incompletos | En confirmar pedido deja vacío el nombre o la dirección | Mensaje claro, no se crea el pedido | `T02-error.png` | |
+| T03 | Cupo o producto agotado | Producto con existencias 1: el cliente A lo aparta; el B intenta agregarlo | B ve “Sin disponibilidad”; no se crea reserva inválida | `T03-agotado.png` | |
+| T04 | Primer escaneo | Admin abre **Escáner** y escanea el QR del pase (desde otro celular o pantalla) | Pantalla VERDE “ACEPTADO” con folio y hora. En Atlas: `pase.estado = UTILIZADO`, `utilizado_en` con fecha | `T04-verde.png` + `T04-atlas.png` | |
+| T05 | Segundo escaneo | Escanea el MISMO QR otra vez | Pantalla ROJA “UTILIZADO” y la hora del primer acceso. En Atlas `utilizado_en` no cambió | `T05-rojo.png` | |
+| T06 | Token inexistente | En el escáner escribe `ZK-00000000` (o escanea un QR cualquiera) | ROJO “PASE NO ENCONTRADO” | `T06-no-encontrado.png` | |
+| T07 | Pase vencido | Con `PASE_MINUTOS=1`: crea pedido, espera 1 min, escanea | ROJO “VENCIDO”. En Atlas `pase.estado = VENCIDO` y `utilizado_en` vacío | `T07-vencido.png` | |
+| T08 | Pase cancelado | El cliente cancela un pedido Pendiente (o el admin lo cancela) y se escanea su QR | ROJO “CANCELADO”. En Atlas `pase.estado = CANCELADO` | `T08-cancelado.png` | |
+| T09 | Cámara denegada | En el escáner niega el permiso de cámara | Aviso amarillo y el campo “Escribe el folio” sigue funcionando | `T09-camara.png` | |
+| T10 | Sin internet | Instala la app, activa modo avión y ábrela | Pantalla “Sin conexión” con botón “Volver a intentar” (no pantalla en blanco). Al reconectar todo funciona | `T10-sin-conexion.png` | |
+| T11 | Vista móvil | Abre pase, escáner y tablero en un celular pequeño | Sin texto cortado ni scroll horizontal | `T11-movil-pase.png`, `T11-movil-tablero.png` | |
+| T12 | Versión publicada | Repite crear → escanear → tablero en la URL de Render | Funciona con MongoDB y conserva los datos | `T12-render.png` | |
 
-## Registro de prueba cruzada
-| Equipo que prueba | Prueba superada | Error encontrado | Corrección realizada |
+## Comprobación del tablero (5 registros)
+Cuenta a mano en Atlas (colección `pedidos`, campo `pase.estado`) y compara con el tablero.
+
+| Folio | `pase.estado` en Atlas | ¿Coincide con el tablero? |
+|---|---|---|
+| | | |
+| | | |
+| | | |
+| | | |
+| | | |
+
+## Registro de fallas
+| Prueba | Qué falló | Causa | Corrección |
 |---|---|---|---|
 | | | | |
